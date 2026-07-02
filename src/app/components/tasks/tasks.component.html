@@ -1,0 +1,145 @@
+﻿<nav class="navbar navbar-light bg-white border-bottom px-4">
+  <span class="navbar-brand fw-bold mb-0">Task Management</span>
+  <button class="btn btn-outline-secondary btn-sm" (click)="logout()">Logout</button>
+</nav>
+
+<div class="container py-4">
+
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible">
+    {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage=''"></button>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card text-center p-3">
+        <div class="fs-4 fw-bold">{{ totalCount }}</div>
+        <div class="text-muted small">Total Tasks</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card text-center p-3">
+        <div class="fs-4 fw-bold">{{ countByStatus('In Progress') }}</div>
+        <div class="text-muted small">In Progress</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card text-center p-3">
+        <div class="fs-4 fw-bold">{{ countByStatus('Completed') }}</div>
+        <div class="text-muted small">Completed</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card text-center p-3">
+        <div class="fs-4 fw-bold">{{ countByStatus('Cancelled') }}</div>
+        <div class="text-muted small">Cancelled</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <form [formGroup]="filterForm" class="row g-3 align-items-end" (ngSubmit)="applyFilter()">
+        <div class="col-md-5">
+          <label class="form-label">Title</label>
+          <input type="text" class="form-control" formControlName="title" placeholder="Search by title">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Status</label>
+          <select class="form-select" formControlName="statusId">
+            <option value="">All</option>
+            <option *ngFor="let s of statuses" [value]="s.id">{{ s.name }}</option>
+          </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary w-100">Filter</button>
+          <button type="button" class="btn btn-outline-secondary w-100" (click)="resetFilter()">Reset</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">My Tasks</h5>
+    <button class="btn btn-success" (click)="openAddModal()">+ Add Task</button>
+  </div>
+
+  <div *ngIf="loading" class="text-center my-4">
+    <div class="spinner-border text-primary"></div>
+  </div>
+
+  <div class="card" *ngIf="!loading">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Title</th>
+            <th>Description</th>
+            <th>From</th>
+            <th>To</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let task of tasks">
+            <td>{{ task.title }}</td>
+            <td>{{ task.description || '-' }}</td>
+            <td>{{ task.fromDate | date:'yyyy-MM-dd' }}</td>
+            <td>{{ task.toDate | date:'yyyy-MM-dd' }}</td>
+            <td><span class="badge" [ngClass]="statusBadgeClass(task.statusId)">{{ statusName(task.statusId) }}</span></td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-outline-primary me-2" (click)="openEditModal(task)">Edit</button>
+              <button class="btn btn-sm btn-outline-danger" (click)="deleteTask(task.id)">Delete</button>
+            </td>
+          </tr>
+          <tr *ngIf="tasks.length === 0">
+            <td colspan="6" class="text-center text-muted py-4">No tasks found</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop-custom" *ngIf="showModal">
+  <div class="modal-box card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <strong>{{ isEditMode ? 'Edit Task' : 'Add Task' }}</strong>
+      <button type="button" class="btn-close" (click)="closeModal()"></button>
+    </div>
+    <div class="card-body">
+      <form [formGroup]="taskForm" (ngSubmit)="saveTask()">
+        <div class="mb-3">
+          <label class="form-label">Title</label>
+          <input type="text" class="form-control" formControlName="title">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" formControlName="description" rows="2"></textarea>
+        </div>
+        <div class="row mb-3">
+          <div class="col-6">
+            <label class="form-label">From Date</label>
+            <input type="date" class="form-control" formControlName="fromDate">
+          </div>
+          <div class="col-6">
+            <label class="form-label">To Date</label>
+            <input type="date" class="form-control" formControlName="toDate">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Status</label>
+          <select class="form-select" formControlName="statusId">
+            <option value="" disabled>Select status</option>
+            <option *ngFor="let s of statuses" [value]="s.id">{{ s.name }}</option>
+          </select>
+        </div>
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-outline-secondary" (click)="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="taskForm.invalid">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
